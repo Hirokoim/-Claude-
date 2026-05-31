@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工事申請ポータル</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --p390: #C8D400;
+    --p369: #56A020;
+    --p356: #007A3D;
+    --bg: #F5F6F8;
+    --white: #FFFFFF;
+    --border: #E2E6EA;
+    --border2: #CDD3DA;
+    --text: #1A2332;
+    --text-sub: #5A6478;
+    --text-dim: #9BA5B4;
+    --warn: #D97706;
+    --warn-bg: #FFFBEB;
+    --danger: #DC2626;
+    --danger-bg: #FEF2F2;
+    --success-bg: #F0FBF4;
+    --radius: 10px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 2px 12px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: 228px; background: var(--p356); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-logo { padding: 24px 20px 22px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .sidebar-logo .brand { font-size: 10px; font-weight: 500; letter-spacing: 0.18em; color: var(--p390); text-transform: uppercase; margin-bottom: 6px; }
+  .sidebar-logo .title { font-size: 16px; font-weight: 700; color: #fff; }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.4); padding: 0 8px; margin-bottom: 6px; margin-top: 18px; }
+  .nav-label:first-child { margin-top: 0; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; cursor: pointer; color: rgba(255,255,255,0.7); font-size: 13px; transition: all 0.15s; }
+  .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-item.active { background: var(--p369); color: #fff; font-weight: 500; }
+  .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-badge { margin-left: auto; background: var(--p390); color: var(--p356); font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; font-family: 'DM Mono', monospace; }
+  .sidebar-user { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--p390); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--p356); flex-shrink: 0; }
+  .user-info .name { font-size: 12px; font-weight: 600; color: #fff; }
+  .user-info .role { font-size: 10px; color: rgba(255,255,255,0.5); }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .top-accent { height: 4px; background: linear-gradient(90deg, var(--p390) 0%, var(--p369) 50%, var(--p356) 100%); flex-shrink: 0; }
+  .topbar { height: 58px; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 12px; background: var(--white); flex-shrink: 0; }
+  .topbar-title { font-size: 16px; font-weight: 700; flex: 1; color: var(--text); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; font-family: 'Noto Sans JP', sans-serif; transition: all 0.15s; }
+  .btn-primary { background: var(--p356); color: #fff; }
+  .btn-primary:hover { background: var(--p369); }
+  .btn-outline { background: var(--white); border: 1px solid var(--border2); color: var(--text-sub); }
+  .btn-outline:hover { border-color: var(--p369); color: var(--p356); }
+  .content { flex: 1; overflow-y: auto; padding: 28px; }
+
+  /* TABS */
+  .tab-bar { display: flex; gap: 2px; margin-bottom: 20px; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 4px; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text-sub); transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--p356); color: #fff; font-weight: 500; }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.total::before { background: var(--p390); }
+  .stat-card.pending-card::before { background: var(--warn); }
+  .stat-card.approved-card::before { background: var(--p369); }
+  .stat-card.rejected-card::before { background: var(--danger); }
+  .stat-label { font-size: 11px; color: var(--text-sub); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .stat-value.col-p356 { color: var(--p356); }
+  .stat-value.col-p369 { color: var(--p369); }
+  .stat-value.col-warn { color: var(--warn); }
+  .stat-value.col-danger { color: var(--danger); }
+  .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 5px; }
+
+  /* TABLE */
+  .table-wrap { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .table-header { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 12px; }
+  .table-header-title { font-size: 13px; font-weight: 600; flex: 1; }
+  .search-box { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; width: 220px; transition: border-color 0.15s; }
+  .search-box:focus-within { border-color: var(--p369); }
+  .search-box input { background: none; border: none; outline: none; color: var(--text); font-size: 12px; width: 100%; font-family: 'Noto Sans JP', sans-serif; }
+  .search-box input::placeholder { color: var(--text-dim); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 10px 16px; font-size: 11px; font-weight: 600; color: var(--text-sub); text-align: left; background: var(--bg); border-bottom: 1px solid var(--border); letter-spacing: 0.04em; text-transform: uppercase; }
+  tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #EEF9F0; }
+  tbody td { padding: 13px 16px; font-size: 13px; }
+  .td-mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-sub); }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .badge.pending { background: var(--warn-bg); color: var(--warn); border: 1px solid #FCD34D; }
+  .badge.pending .badge-dot { background: var(--warn); }
+  .badge.approved { background: var(--success-bg); color: var(--p356); border: 1px solid #A7F3D0; }
+  .badge.approved .badge-dot { background: var(--p369); }
+  .badge.rejected { background: var(--danger-bg); color: var(--danger); border: 1px solid #FECACA; }
+  .badge.rejected .badge-dot { background: var(--danger); }
+  .floor-tag { display: inline-block; background: #EEF9F0; border: 1px solid #B8E5C4; border-radius: 4px; padding: 2px 8px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--p356); font-weight: 600; }
+
+  /* DETAIL PANEL */
+  .detail-panel { position: fixed; top: 0; right: 0; width: 480px; height: 100vh; background: var(--white); border-left: 1px solid var(--border); z-index: 100; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.25s cubic-bezier(0.4,0,0.2,1); box-shadow: var(--shadow-md); }
+  .detail-panel.open { transform: translateX(0); }
+  .panel-overlay { position: fixed; inset: 0; background: rgba(0,30,15,0.18); z-index: 99; display: none; }
+  .panel-overlay.open { display: block; }
+  .panel-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+  .panel-head-accent { width: 4px; align-self: stretch; background: linear-gradient(180deg, var(--p390), var(--p369), var(--p356)); border-radius: 4px; flex-shrink: 0; }
+  .panel-head .close-btn { margin-left: auto; background: var(--bg); border: 1px solid var(--border); color: var(--text-sub); font-size: 14px; cursor: pointer; padding: 5px 9px; border-radius: 6px; transition: all 0.15s; }
+  .panel-head .close-btn:hover { border-color: var(--p369); color: var(--p356); }
+  .panel-id { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .panel-title { font-size: 16px; font-weight: 700; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 20px 24px; background: var(--bg); }
+  .info-section { margin-bottom: 18px; }
+  .info-section-title { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .info-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .info-item .label { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; }
+  .info-item .value { font-size: 13px; font-weight: 500; }
+  .info-item.full { grid-column: 1 / -1; }
+  .info-item .value.mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--p356); }
+  .note-box { background: var(--white); border: 1px solid var(--border); border-left: 3px solid var(--p390); border-radius: var(--radius); padding: 12px 14px; font-size: 13px; color: var(--text-sub); line-height: 1.7; }
+  .file-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--white); border: 1px solid var(--border); border-radius: 7px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s; }
+  .file-item:hover { border-color: var(--p369); background: #EEF9F0; }
+  .file-icon { font-size: 16px; }
+  .file-name { font-size: 12px; flex: 1; }
+  .file-dl { font-size: 11px; color: var(--p369); font-weight: 600; }
+  .panel-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: var(--white); }
+  .btn-approve { background: var(--p356); color: #fff; }
+  .btn-approve:hover { background: var(--p369); }
+  .btn-reject { background: var(--white); color: var(--danger); border: 1px solid #FECACA; }
+  .btn-reject:hover { background: var(--danger-bg); }
+  .btn-comment { background: var(--white); border: 1px solid var(--border2); color: var(--text-sub); margin-left: auto; }
+  .btn-comment:hover { border-color: var(--p390); color: var(--p356); }
+
+  /* FORM */
+  .form-view { display: none; max-width: 740px; }
+  .form-view.active { display: block; }
+  .form-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 28px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .form-section-title { font-size: 14px; font-weight: 700; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--p390); display: flex; align-items: center; gap: 8px; color: var(--p356); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; color: var(--text-sub); font-weight: 600; }
+  .form-group label .req { color: var(--danger); margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 9px 12px; font-size: 13px; color: var(--text); font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color 0.15s, background 0.15s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--p369); background: var(--white); box-shadow: 0 0 0 3px rgba(86,160,32,0.1); }
+  .form-group textarea { min-height: 80px; resize: vertical; line-height: 1.6; }
+  .auto-filled { background: #EEF9F0 !important; border-color: #B8E5C4 !important; color: var(--p356) !important; font-weight: 500; }
+  .auto-filled-label { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--p369); background: #EEF9F0; border: 1px solid #B8E5C4; border-radius: 4px; padding: 1px 6px; margin-left: 6px; font-weight: 600; }
+  .upload-zone { border: 2px dashed var(--border2); border-radius: 9px; padding: 28px; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--bg); }
+  .upload-zone:hover { border-color: var(--p369); background: #EEF9F0; }
+  .upload-zone .icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-zone .label { font-size: 13px; color: var(--text-sub); }
+  .upload-zone .sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+  .form-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 8px; }
+  .list-view.hidden { display: none; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #D1D9E0; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--p369); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">Construction Portal</div>
+      <div class="title">工事申請管理</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">メニュー</div>
+      <div class="nav-item active" onclick="showView('list')">
+        <span class="icon">📋</span> 申請一覧
+        <span class="nav-badge">3</span>
+      </div>
+      <div class="nav-item" onclick="showView('form')">
+        <span class="icon">✏️</span> 新規申請
+      </div>
+      <div class="nav-label">管理</div>
+      <div class="nav-item"><span class="icon">🏢</span> 物件管理</div>
+      <div class="nav-item"><span class="icon">👥</span> 業者管理</div>
+      <div class="nav-item"><span class="icon">📊</span> レポート</div>
+      <div class="nav-label">設定</div>
+      <div class="nav-item"><span class="icon">⚙️</span> 設定</div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">田</div>
+      <div class="user-info">
+        <div class="name">田中 管理者</div>
+        <div class="role">システム管理者</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top-accent"></div>
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">申請一覧</div>
+      <button class="btn btn-outline" onclick="showView('list')">← 一覧に戻る</button>
+      <button class="btn btn-primary" onclick="showView('form')">＋ 新規申請</button>
+    </div>
+    <div class="content">
+
+      <!-- LIST VIEW -->
+      <div class="list-view" id="list-view">
+        <div class="stats-row">
+          <div class="stat-card total">
+            <div class="stat-label">総申請数</div>
+            <div class="stat-value col-p356">24</div>
+            <div class="stat-sub">今月 +8件</div>
+          </div>
+          <div class="stat-card pending-card">
+            <div class="stat-label">承認待ち</div>
+            <div class="stat-value col-warn">3</div>
+            <div class="stat-sub">要対応</div>
+          </div>
+          <div class="stat-card approved-card">
+            <div class="stat-label">承認済み</div>
+            <div class="stat-value col-p369">18</div>
+            <div class="stat-sub">今月</div>
+          </div>
+          <div class="stat-card rejected-card">
+            <div class="stat-label">却下</div>
+            <div class="stat-value col-danger">3</div>
+            <div class="stat-sub">今月</div>
+          </div>
+        </div>
+        <div class="tab-bar">
+          <div class="tab active" onclick="filterTab(this)">すべて <span style="opacity:0.6;font-size:11px;">24</span></div>
+          <div class="tab" onclick="filterTab(this)">承認待ち <span style="opacity:0.6;font-size:11px;">3</span></div>
+          <div class="tab" onclick="filterTab(this)">承認済み <span style="opacity:0.6;font-size:11px;">18</span></div>
+          <div class="tab" onclick="filterTab(this)">却下 <span style="opacity:0.6;font-size:11px;">3</span></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-header-title">申請一覧</div>
+            <div class="search-box">
+              <span style="color:var(--text-dim);">🔍</span>
+              <input type="text" placeholder="申請番号・業者名で検索...">
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>申請番号</th><th>工事内容</th><th>フロア</th><th>工事日時</th><th>委託業者</th><th>申請者</th><th>ステータス</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="openPanel('REQ-2025-024','空調設備入替工事','pending','15F','2025年2月28日 09:00〜17:00','株式会社 東京設備工業','山田 太郎（ABC商事）','施設内の老朽化した空調設備を最新型に交換する工事です。作業中は該当フロアの一部エリアが利用制限となります。','図面_15F_空調.pdf,作業計画書.pdf')">
+                <td class="td-mono">REQ-2025-024</td><td>空調設備入替工事</td><td><span class="floor-tag">15F</span></td><td class="td-mono">02/28 09:00–17:00</td><td>㈱東京設備工業</td><td>山田 太郎</td><td><span class="badge pending"><span class="badge-dot"></span>承認待ち</span></td>
+              </tr>
+              <tr onclick="openPanel('REQ-2025-023','電気設備定期点検','pending','8F','2025年2月26日 13:00〜16:00','関東電気保安協会','鈴木 花子（XYZ不動産）','定期点検のため電気設備の確認を行います。','点検計画書.pdf')">
+                <td class="td-mono">REQ-2025-023</td><td>電気設備定期点検</td><td><span class="floor-tag">8F</span></td><td class="td-mono">02/26 13:00–16:00</td><td>関東電気保安協会</td><td>鈴木 花子</td><td><span class="badge pending"><span class="badge-dot"></span>承認待ち</span></td>
+              </tr>
+              <tr onclick="openPanel('REQ-2025-022','内装リフォーム工事','pending','3F','2025年3月03日 08:00〜18:00','株式会社 丸山建設','佐藤 次郎（DEF株式会社）','3Fオフィスの内装リフォームを実施します。壁紙の張替えおよびフローリング施工を予定しています。','内装図面.pdf,仕上材料一覧.xlsx,施工写真.jpg')">
+                <td class="td-mono">REQ-2025-022</td><td>内装リフォーム工事</td><td><span class="floor-tag">3F</span></td><td class="td-mono">03/03 08:00–18:00</td><td>㈱丸山建設</td><td>佐藤 次郎</td><td><span class="badge pending"><span class="badge-dot"></span>承認待ち</span></td>
+              </tr>
+              <tr onclick="openPanel('REQ-2025-021','消防設備年次点検','approved','全館','2025年2月20日 09:00〜17:00','東京消防設備株式会社','高橋 一郎（管理会社）','年次消防設備点検を実施します。','点検報告書.pdf')">
+                <td class="td-mono">REQ-2025-021</td><td>消防設備年次点検</td><td><span class="floor-tag">全館</span></td><td class="td-mono">02/20 09:00–17:00</td><td>東京消防設備㈱</td><td>高橋 一郎</td><td><span class="badge approved"><span class="badge-dot"></span>承認済み</span></td>
+              </tr>
+              <tr onclick="openPanel('REQ-2025-020','サーバー室空調交換','approved','B1','2025年2月15日 22:00〜翌05:00','株式会社 クールテック','伊藤 三郎（IT管理部）','サーバー室の空調機器を更新します。深夜作業となります。','機器仕様書.pdf,配線図.pdf')">
+                <td class="td-mono">REQ-2025-020</td><td>サーバー室空調交換</td><td><span class="floor-tag">B1</span></td><td class="td-mono">02/15 22:00–05:00</td><td>㈱クールテック</td><td>伊藤 三郎</td><td><span class="badge approved"><span class="badge-dot"></span>承認済み</span></td>
+              </tr>
+              <tr onclick="openPanel('REQ-2025-019','外壁補修工事','rejected','外壁','2025年2月12日 08:00〜17:00','株式会社 アルファ建設','渡辺 五郎（管理会社）','外壁のひび割れ補修を行います。','補修箇所写真.jpg,工事計画書.pdf')">
+                <td class="td-mono">REQ-2025-019</td><td>外壁補修工事</td><td><span class="floor-tag">外壁</span></td><td class="td-mono">02/12 08:00–17:00</td><td>㈱アルファ建設</td><td>渡辺 五郎</td><td><span class="badge rejected"><span class="badge-dot"></span>却下</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FORM VIEW -->
+      <div class="form-view" id="form-view">
+        <div class="form-card">
+          <div class="form-section-title"><span>🏗️</span> 工事情報</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>工事内容<span class="req">*</span></label>
+              <input type="text" placeholder="例：空調設備入替工事">
+            </div>
+            <div class="form-group">
+              <label>入居フロア<span class="req">*</span> <span class="auto-filled-label">✓ 自動入力</span></label>
+              <select class="auto-filled"><option>15F</option><option>B2F</option><option>B1F</option><option>1F</option><option>2F</option><option>3F</option><option>4F</option><option>5F</option><option>全館</option></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>作業開始日時<span class="req">*</span></label><input type="datetime-local"></div>
+            <div class="form-group"><label>作業終了日時<span class="req">*</span></label><input type="datetime-local"></div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group"><label>作業場所（詳細）</label><input type="text" placeholder="例：15Fサーバー室、北側エリア"></div>
+          </div>
+        </div>
+        <div class="form-card">
+          <div class="form-section-title"><span>👷</span> 委託業者・申請者情報</div>
+          <div class="form-row">
+            <div class="form-group"><label>委託業者名<span class="req">*</span></label><input type="text" placeholder="例：株式会社 東京設備工業"></div>
+            <div class="form-group"><label>担当者名<span class="req">*</span></label><input type="text" placeholder="例：鈴木 一郎"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>担当者連絡先</label><input type="tel" placeholder="090-XXXX-XXXX"></div>
+            <div class="form-group">
+              <label>申請者名<span class="req">*</span> <span class="auto-filled-label">✓ 自動入力</span></label>
+              <input type="text" class="auto-filled" value="山田 太郎" readonly>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>申請者所属（会社名）<span class="req">*</span> <span class="auto-filled-label">✓ 自動入力</span></label>
+              <input type="text" class="auto-filled" value="ABC商事株式会社" readonly>
+            </div>
+            <div class="form-group">
+              <label>申請者メール<span class="req">*</span> <span class="auto-filled-label">✓ 自動入力</span></label>
+              <input type="email" class="auto-filled" value="yamada@abc-shoji.co.jp" readonly>
+            </div>
+          </div>
+        </div>
+        <div class="form-card">
+          <div class="form-section-title"><span>📎</span> 添付ファイル・備考</div>
+          <div class="upload-zone" style="margin-bottom:16px;">
+            <div class="icon">📁</div>
+            <div class="label">ファイルをドラッグ＆ドロップ、またはクリックして選択</div>
+            <div class="sub">PDF, DOCX, XLSX, PNG, JPG（最大 50MB）</div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group"><label>備忘欄（メモ）</label><textarea placeholder="オーナーへの連絡事項や注意点など、自由にご記入ください"></textarea></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-outline" onclick="showView('list')">キャンセル</button>
+            <button class="btn btn-outline">下書き保存</button>
+            <button class="btn btn-primary">申請を提出する →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="panel-overlay" id="overlay" onclick="closePanel()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="panel-head">
+    <div class="panel-head-accent"></div>
+    <div>
+      <div class="panel-id" id="p-id"></div>
+      <div class="panel-title" id="p-title"></div>
+    </div>
+    <button class="close-btn" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-body">
+    <div class="info-section">
+      <div class="info-section-title">ステータス</div>
+      <div id="p-status"></div>
+    </div>
+    <div class="info-section">
+      <div class="info-section-title">工事情報</div>
+      <div class="info-card">
+        <div class="info-grid">
+          <div class="info-item"><div class="label">入居フロア</div><div class="value" id="p-floor"></div></div>
+          <div class="info-item"><div class="label">工事日時</div><div class="value mono" id="p-date"></div></div>
+          <div class="info-item full"><div class="label">委託業者</div><div class="value" id="p-company"></div></div>
+          <div class="info-item full"><div class="label">申請者</div><div class="value" id="p-applicant"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-section">
+      <div class="info-section-title">備忘欄・メモ</div>
+      <div class="note-box" id="p-note"></div>
+    </div>
+    <div class="info-section">
+      <div class="info-section-title">添付ファイル</div>
+      <div id="p-files"></div>
+    </div>
+  </div>
+  <div class="panel-footer" id="p-footer">
+    <button class="btn btn-approve">✓ 承認する</button>
+    <button class="btn btn-reject">✕ 却下する</button>
+    <button class="btn btn-comment">💬 コメント</button>
+  </div>
+</div>
+
+<script>
+const fileIcons = { pdf:'📄', xlsx:'📊', jpg:'🖼️', png:'🖼️', default:'📎' };
+function showView(v) {
+  document.getElementById('list-view').classList.toggle('hidden', v!=='list');
+  document.getElementById('form-view').classList.toggle('active', v==='form');
+  document.getElementById('topbar-title').textContent = v==='form' ? '新規申請' : '申請一覧';
+  document.querySelectorAll('.nav-item').forEach((el,i) => el.classList.toggle('active',(v==='list'&&i===0)||(v==='form'&&i===1)));
+  closePanel();
+}
+function openPanel(id,title,status,floor,date,company,applicant,note,filesStr) {
+  const sm = { pending:'<span class="badge pending"><span class="badge-dot"></span>承認待ち</span>', approved:'<span class="badge approved"><span class="badge-dot"></span>承認済み</span>', rejected:'<span class="badge rejected"><span class="badge-dot"></span>却下</span>' };
+  document.getElementById('p-id').textContent = id;
+  document.getElementById('p-title').textContent = title;
+  document.getElementById('p-status').innerHTML = sm[status]||'';
+  document.getElementById('p-floor').textContent = floor;
+  document.getElementById('p-date').textContent = date;
+  document.getElementById('p-company').textContent = company;
+  document.getElementById('p-applicant').textContent = applicant;
+  document.getElementById('p-note').textContent = note;
+  document.getElementById('p-files').innerHTML = filesStr.split(',').map(f=>{ f=f.trim(); const ext=f.split('.').pop().toLowerCase(); return `<div class="file-item"><span class="file-icon">${fileIcons[ext]||fileIcons.default}</span><span class="file-name">${f}</span><span class="file-dl">↓ DL</span></div>`; }).join('');
+  document.getElementById('p-footer').style.display = status==='pending'?'flex':'none';
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closePanel() {
+  document.getElementById('detail-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+function filterTab(el) { document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); }
+showView('list');
+</script>
+</body>
+</html>
