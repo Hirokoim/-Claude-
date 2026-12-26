@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>この飛行機の一日</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* 色と文字の基本設定（時刻が夜になると .night の色に替わる） */
+:root{color-scheme:light;--ink:#12304a;--paper:#fffdf6;--red:#d5341f;--sky:#8fd0ee;--deep:#17557f;--land:#fffdf6;--halo:#fffdf6;--go:#d5341f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance;word-break:auto-phrase}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,4vw)}
+/* 最初の画面：空と地図 */
+.sky{background:var(--sky);color:var(--ink);overflow:hidden}.sky.night{--ink:#fff;--land:#7f9dbb;--halo:#17304f;--go:#ff8468}
+.sky .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:0 32px;align-items:center;padding-block:20px 24px}
+form{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+form b{font-weight:900;font-size:18px;margin-right:auto}
+form input{color:#12304a;width:9.5em;height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--paper);font-size:16px;font-weight:700}
+.btn{white-space:nowrap;height:44px;border:0;border-radius:22px;padding:0 20px;background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+#msg{flex-basis:100%;text-align:right;font-size:14px}#msg:empty{display:none}
+h1{font-weight:900;font-size:clamp(32px,4.6vw,52px);line-height:1.2}
+.say p{margin-top:14px;font-size:17px;max-width:26em}
+.left{margin-top:22px;font-weight:700}.left strong{display:block;font-size:clamp(34px,5vw,54px);line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
+.map svg{display:block;width:100%;max-height:74vh}
+.map text{font:700 7px "Zen Maru Gothic",sans-serif;fill:var(--ink);stroke:var(--halo);stroke-width:2.2;stroke-linejoin:round;paint-order:stroke}.map .land{fill:var(--land)}.jet{transform:scale(.52)}.map path.tr{fill:none;stroke:var(--go);stroke-linecap:round;stroke-linejoin:round}
+.sky .btn{background:#12304a}.sky.night .btn{background:#fff;color:#12304a}.map svg{overflow:hidden;pointer-events:none}
+#meter{font-weight:700;font-variant-numeric:tabular-nums}
+/* 時刻のつまみ */
+.time{background:var(--ink);color:#fff}
+.time .in{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:18px;align-items:center;padding-block:14px}
+#clock{font-weight:900;font-size:30px;font-variant-numeric:tabular-nums;line-height:1}
+.time .btn{background:#fff;color:var(--ink);min-width:9.6em}
+.time :focus-visible{outline-color:#fff}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#ff6a4d;cursor:pointer}
+/* 絵日記 */
+.diary{padding-block:clamp(36px,5vw,64px)}
+h2{font-weight:900;font-size:clamp(26px,3.2vw,36px);line-height:1.3}
+.sum{margin-top:6px}
+.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:26px}
+article{background:#fff;border:2px solid var(--ink);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+article svg{display:block;width:100%;border-bottom:2px solid var(--ink)}
+.txt{padding:16px 20px 20px;flex:1}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:15px}
+h3{font-size:22px;font-weight:900;line-height:1.4}
+.txt p{font:600 18px/2 "Klee One","Zen Maru Gothic",cursive;margin-top:8px;background:linear-gradient(transparent calc(100% - 1px),#b9d3e0 0) 0 0/100% 2em}
+.st{font-weight:700}.now .st{color:var(--red)}
+.now{box-shadow:0 0 0 4px var(--red);border-color:var(--red)}
+.mine .txt{background:#ffe9a8}
+/* 窓の外 */
+.win{background:var(--deep);color:#fff;padding-block:clamp(36px,5vw,64px)}
+.seats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.seat{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:20px;align-items:center}
+.seat svg{width:100%;display:block}.seat p{margin-top:4px}
+/* 基礎知識：いつ決まる？ */
+.basic{background:#ffe9a8;padding-block:clamp(36px,5vw,64px)}
+.basic ol{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}
+.basic li{border-top:4px solid var(--ink);padding-top:22px;position:relative}
+.basic li+li::after{content:"";position:absolute;top:-4px;left:-24px;width:24px;height:4px;background:var(--ink)}
+.basic li::before{content:"";position:absolute;top:-12px;left:0;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
+.basic .key::before{background:var(--red)}
+.basic li .when{margin:0;font-weight:900;font-size:22px;line-height:1.35}.basic h3{font-size:18px;margin-top:4px}.basic li p{margin-top:6px;font-size:15px}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;margin:36px 0 0}
+.words dt{font-weight:900;font-size:18px}.words dd{margin:4px 0 0;font-size:15px}
+.src{margin-top:28px!important;font-size:14px}.src a{color:inherit}
+.note{padding-block:24px 36px;font-size:14px}.note a{color:inherit}
+.num{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:12px}.num b{font-size:17px;font-weight:900}
+@media(min-width:641px){.mine{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mine svg{height:100%;border-bottom:0;border-right:2px solid var(--ink)}}
+.seat ul{list-style:none;margin:8px 0 0;padding:0}.seat li{padding:7px 0;border-top:1px solid #ffffff55;display:grid;grid-template-columns:3.6em minmax(0,1fr);font-variant-numeric:tabular-nums}.win .in>p{margin-top:8px}.seat{align-items:start}
+@media(max-width:640px){.map text{font-size:9.5px}.jet{transform:scale(.66)}
+.sky .in{display:block;padding-block:14px 8px}.say{margin-top:18px}.say p{margin-top:8px;font-size:16px}
+.left{margin-top:10px}.map svg{max-height:none}
+form b{flex-basis:100%}form input{flex:1}#msg{text-align:left}
+.time{position:sticky;top:0;z-index:2}.time .in{grid-template-columns:auto 1fr;gap:4px 14px;padding-block:10px 4px}.time .btn{justify-self:end}input[type=range]{grid-column:1/-1}
+.basic ol,.words{grid-template-columns:minmax(0,1fr)}
+.basic li{border-top:0;border-left:4px solid var(--ink);padding:0 0 26px 24px;margin-left:8px}.basic li:last-child{padding-bottom:0}
+.basic li+li::after{display:none}.basic li::before{top:4px;left:-12px}
+.pages,.seats{grid-template-columns:minmax(0,1fr)}}
+
+.chips{margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;align-items:center;font-size:14px;margin-top:8px}.chips button{height:44px;border:0;border-radius:22px;padding:0 16px;background:#fffdf6;color:#12304a;font-weight:700;cursor:pointer}
+[hidden]{display:none!important}
+.win ul.v{list-style:none;margin:8px 0 0;padding:0}.win ul.v li{padding:7px 0;border-top:1px solid #ffffff55;display:grid;grid-template-columns:3.6em minmax(0,1fr)}
+</style></head><body>
+<header class="sky" id="sky"><div class="in">
+<form id="f"><b>この飛行機の一日</b><input id="no" placeholder="JL317 / JA846J" aria-label="便名か機体番号" autocomplete="off" spellcheck="false"><button class="btn">さがす</button><span id="msg" role="status"></span></form>
+<div class="chips" id="chips"></div>
+<div class="say"><h1 id="head">あなたの飛行機は、今日どこを飛んできた？</h1><p id="where">便名か機体番号を入れてください。いま飛んでいる便なら、今日の足取りを絵日記にします。</p><p id="meter"></p><div class="left"><span id="ll"></span><strong id="left"></strong></div></div>
+<div class="map"><svg id="map" viewBox="72 184 246 204" role="img" aria-label="日本地図と飛んだ線">
+<path class="land" id="land"/><g id="routes"></g><g id="ports"></g>
+<g id="plane"><g class="jet"><path d="M0-17C2.6-17 3-12 3-7L18 5V8.500L3 4.500 2.300 12 7 15.500V18L0 16.500-7 18V15.500L-2.300 12-3 4.500-18 8.500V5L-3-7C-3-12-2.600-17 0-17Z" fill="#fff" stroke="#12304a" stroke-width="1.8" stroke-linejoin="round"/><path d="M-2.300 12L-7 15.500V18L0 16.500 7 18V15.500L2.300 12Z" fill="#d5341f"/></g></g>
+</svg></div></div></header>
+<main id="result" hidden><div><section class="time"><div class="in"><span id="clock"></span><button class="btn" id="play">一日を再生</button><input type="range" id="t" aria-label="時刻"></div></section>
+<section class="in diary"><h2 id="title"></h2><p class="sum" id="sum"></p><div class="pages" id="pages"></div></section></div>
+<section class="win"><div class="in"><h2 id="wtitle"></h2><p>実際に飛んだ線から計算した、方向と距離です。見えたかどうかは、天気しだいです。</p><div class="seats">
+<div><h3>左の窓</h3><ul class="v" id="vl"></ul></div><div><h3>右の窓</h3><ul class="v" id="vr"></ul></div></div></div></section></main>
+<section class="basic"><div class="in"><h2>はじめての方へ。飛行機のことは、いつ決まる？</h2>
+<ol>
+<li><p class="when">数か月前</p><h3>便名・時刻・機種の予定</h3><p>時刻表は、夏ダイヤと冬ダイヤの年2回が基本。使う機種の予定も、このころ出ます。あとから変わることもあります。</p></li>
+<li class="key"><p class="when">数日前から前日ごろ</p><h3>どの機体が飛ぶか</h3><p>整備の予定や前後の便を見て、1機ずつ割り当てます。時期は会社によって違い、出発直前に別の機体へ替わることもあります。</p></li>
+<li class="key"><p class="when">当日、出発の数時間前</p><h3>どの航路を飛ぶか</h3><p>その日の風や天気、混み具合を見て、航路・高さ・燃料の計画を作ります。最後は機長も確認します。</p></li>
+<li><p class="when">飛んでいる間</p><h3>航路の細かい調整</h3><p>揺れや雷雲をよけたり、管制官の指示で近道や遠回りをしたり。計画の線と少しずれるのは、よくあることです。</p></li>
+</ol>
+<dl class="words">
+<div><dt>「機種」と「機体」の違い</dt><dd>機種は「ボーイング737」のような車種。機体は、ナンバープレートの付いた1台です。日本の機体の番号は「JA」で始まります。</dd></div>
+<div><dt>機体が替わる理由</dt><dd>急な整備、前の便の遅れ、天気、予約数の変化など。機種まで替わると、座席の位置も変わることがあります。</dd></div>
+<div><dt>前の便を見ると役に立つこと</dt><dd>乗る機体の到着が遅れると、自分の便も遅れやすくなります。ただし、別の機体に替えて間に合わせることもあります。</dd></div>
+</dl>
+<p class="src">時期は一般的な目安です。参考：<a href="https://www.jal.co.jp/jp/ja/dom/reservation/pre-schedule/confirm/index.html">JAL（ダイヤの確定時期と変更）</a>、<a href="https://www.airtraveler.club/insider/aircraft-age/why-you-cant-find-your-aircrafts-age-before-booking-flight/">AirTraveler Club（機体の割り当て、英語）</a>、<a href="https://discussions.flightaware.com/t/when-does-tail-number-data-become-available/15412">FlightAwareの掲示板（直前の変更、英語）</a></p>
+</div></section>
+<p class="in note">時刻は時刻表ではなく、電波の記録から読み取ったおおよその時刻です。電波が届かない場所では、線や空港が欠けたり、ずれたりします。個人の試作で、航空会社とは関係ありません。<br>データ：<a href="https://www.adsb.lol/">adsb.lol</a>（<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>）、便の区間は <a href="https://www.adsbdb.com/">adsbdb</a>、県名は国土地理院の逆ジオコーダー、地図は Natural Earth。</p>
+<script src="app.js"></script></body></html>
